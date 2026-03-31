@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time Monte Carlo price simulation using live Binance WebSocket data. Forecast cryptocurrency prices with statistical confidence intervals." />
+  <title>Monte Carlo Forecast Engine — Live Binance Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ===== HEADER ===== -->
+    <header class="header" id="app-header">
+      <div class="header-brand">
+        <div class="logo-icon">📊</div>
+        <div>
+          <h1>Monte Carlo Engine</h1>
+          <div class="subtitle">Binance Live Forecast</div>
+        </div>
+      </div>
+
+      <div class="price-ticker" id="price-ticker">
+        <div class="ticker-item">
+          <span class="ticker-label">Symbol</span>
+          <span class="ticker-value" id="ticker-symbol">BTCUSDT</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-label">Live Price</span>
+          <span class="ticker-value price" id="ticker-price">—</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-label">24h Change</span>
+          <span class="ticker-value" id="ticker-change">—</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-label">24h Volume</span>
+          <span class="ticker-value" id="ticker-volume">—</span>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link active">📊 MC Engine</a>
+        <a href="portfolio.html" class="nav-link">💰 Portfolio</a>
+      </nav>
+
+      <div class="connection-status" id="connection-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Disconnected</span>
+      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="main-content">
+
+      <!-- LEFT: Controls Panel -->
+      <div class="controls-panel">
+
+        <!-- Symbol Selection -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">⚙️</span> Configuration
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">Trading Pair</label>
+            <select class="control-select" id="symbol-select">
+              <option value="BTCUSDT">BTC / USDT</option>
+              <option value="ETHUSDT">ETH / USDT</option>
+              <option value="BNBUSDT">BNB / USDT</option>
+              <option value="SOLUSDT">SOL / USDT</option>
+              <option value="XRPUSDT">XRP / USDT</option>
+              <option value="ADAUSDT">ADA / USDT</option>
+              <option value="DOGEUSDT">DOGE / USDT</option>
+              <option value="DOTUSDT">DOT / USDT</option>
+              <option value="AVAXUSDT">AVAX / USDT</option>
+              <option value="LINKUSDT">LINK / USDT</option>
+            </select>
+          </div>
+
+          <div style="margin-top: var(--space-sm)">
+            <label class="control-label">Quick Select</label>
+            <div class="quick-pairs" style="margin-top: var(--space-xs)">
+              <button class="quick-pair-btn active" data-symbol="BTCUSDT">BTC</button>
+              <button class="quick-pair-btn" data-symbol="ETHUSDT">ETH</button>
+              <button class="quick-pair-btn" data-symbol="SOLUSDT">SOL</button>
+              <button class="quick-pair-btn" data-symbol="BNBUSDT">BNB</button>
+              <button class="quick-pair-btn" data-symbol="XRPUSDT">XRP</button>
+              <button class="quick-pair-btn" data-symbol="DOGEUSDT">DOGE</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Parameters -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🎲</span> Simulation
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">Historical Lookback</label>
+            <select class="control-select" id="lookback-select">
+              <option value="60">Last 1 Hour</option>
+              <option value="120">Last 2 Hours</option>
+              <option value="240">Last 4 Hours</option>
+              <option value="480">Last 8 Hours</option>
+              <option value="720">Last 12 Hours</option>
+              <option value="1440" selected>Last 24 Hours</option>
+            </select>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md)">
+            <label class="control-label">Data Interval</label>
+            <select class="control-select" id="interval-select">
+              <option value="1m" selected>1 Minute</option>
+              <option value="5m">5 Minutes</option>
+              <option value="15m">15 Minutes</option>
+            </select>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md)">
+            <div class="control-range-wrapper">
+              <div class="control-range-header">
+                <label class="control-label">Forecast Horizon</label>
+                <span class="control-range-value" id="forecast-value">60 min</span>
+              </div>
+              <input type="range" id="forecast-range" min="15" max="180" value="60" step="15" />
+            </div>
+          </div>
+
+          <div class="control-group" style="margin-top: var(--space-md)">
+            <div class="control-range-wrapper">
+              <div class="control-range-header">
+                <label class="control-label">Simulations</label>
+                <span class="control-range-value" id="simulations-value">10,000</span>
+              </div>
+              <input type="range" id="simulations-range" min="100" max="10000" value="10000" step="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Run Control -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🚀</span> Execute
+          </div>
+          <button class="btn btn-primary" id="run-btn" style="width: 100%">
+            <span>▶</span> Run Simulation
+          </button>
+          <div style="margin-top: var(--space-sm); display: flex; gap: var(--space-xs)">
+            <button class="btn btn-secondary" id="auto-run-btn" style="flex: 1; font-size: 0.75rem">
+              🔄 Auto (Off)
+            </button>
+            <button class="btn btn-secondary" id="export-btn" style="flex: 1; font-size: 0.75rem">
+              📋 Export
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- CENTER: Charts -->
+      <div class="chart-area">
+        <div class="card chart-container" id="main-chart-card">
+          <div class="chart-overlay" id="chart-overlay">
+            <span class="chart-overlay-label">Monte Carlo Forecast</span>
+            <span class="chart-overlay-value" id="chart-overlay-price">—</span>
+          </div>
+          <canvas id="main-chart"></canvas>
+          <div class="loading-overlay" id="chart-loading">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Fetching Binance Data...</div>
+            <div class="loading-subtext" id="loading-detail">Connecting to API</div>
+          </div>
+        </div>
+
+        <div class="card distribution-chart">
+          <div class="card-title">
+            <span class="icon">📈</span> Forecast Distribution
+            <span class="info-tip" title="Distribution of simulated end prices">?</span>
+          </div>
+          <canvas id="distribution-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- RIGHT: Stats Panel -->
+      <div class="stats-panel">
+
+        <!-- Forecast Summary -->
+        <div class="card forecast-box" id="forecast-summary">
+          <div class="card-title" style="justify-content: center;">
+            <span class="icon">🎯</span> Forecast
+            <span class="sim-count-badge" id="sim-badge">0 sims</span>
+          </div>
+          <div class="forecast-price" id="forecast-price">—</div>
+          <div class="forecast-change positive" id="forecast-change">+0.00%</div>
+          <div class="forecast-label" id="forecast-horizon-label">60-minute forecast</div>
+        </div>
+
+        <!-- Probability -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📊</span> Probability
+          </div>
+          <div class="prob-bar-container">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="stat-label">Price Direction</span>
+            </div>
+            <div class="prob-bar">
+              <div class="prob-bar-fill" id="prob-bar-fill" style="width: 50%"></div>
+            </div>
+            <div class="prob-bar-labels">
+              <span class="prob-label bearish" id="prob-down">↓ 50%</span>
+              <span class="prob-label bullish" id="prob-up">↑ 50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confidence Intervals -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">📐</span> Confidence Intervals
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">95% Range</span>
+            <span class="stat-value" id="ci-95">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">75% Range</span>
+            <span class="stat-value" id="ci-75">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Median (50th)</span>
+            <span class="stat-value" id="ci-50">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Expected Value</span>
+            <span class="stat-value" id="expected-value">—</span>
+          </div>
+        </div>
+
+        <!-- Risk Metrics -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">⚠️</span> Risk Metrics
+          </div>
+          <div class="risk-card">
+            <div class="risk-metric">
+              <div class="risk-metric-label">VaR (95%)</div>
+              <div class="risk-metric-value" id="var-95" style="color: var(--color-bearish)">—</div>
+            </div>
+            <div class="risk-metric">
+              <div class="risk-metric-label">CVaR (95%)</div>
+              <div class="risk-metric-value" id="cvar-95" style="color: var(--color-bearish)">—</div>
+            </div>
+            <div class="risk-metric">
+              <div class="risk-metric-label">Max Gain</div>
+              <div class="risk-metric-value" id="max-gain" style="color: var(--color-bullish)">—</div>
+            </div>
+            <div class="risk-metric">
+              <div class="risk-metric-label">Max Loss</div>
+              <div class="risk-metric-value" id="max-loss" style="color: var(--color-bearish)">—</div>
+            </div>
+          </div>
+          <div class="separator"></div>
+          <div class="stat-row">
+            <span class="stat-label">Annualized Vol</span>
+            <span class="stat-value" id="annual-vol">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Sharpe Ratio</span>
+            <span class="stat-value" id="sharpe-ratio">—</span>
+          </div>
+        </div>
+
+        <!-- Model Info -->
+        <div class="card">
+          <div class="card-title">
+            <span class="icon">🧮</span> Model Info
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Model</span>
+            <span class="stat-value">GBM</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Drift (μ)</span>
+            <span class="stat-value" id="model-drift">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Volatility (σ)</span>
+            <span class="stat-value" id="model-vol">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Data Points</span>
+            <span class="stat-value" id="model-datapoints">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Last Updated</span>
+            <span class="stat-value" id="model-updated">—</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="status-bar">
+      <span class="status-icon">⚡</span>
+      <span class="status-message" id="status-message">Ready — Select a pair and run simulation</span>
+      <span class="status-time" id="status-time">—</span>
+    </div>
+
+  </div>
+
+  <script src="js/binance.js"></script>
+  <script src="js/monte-carlo.js"></script>
+  <script src="js/chart-manager.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

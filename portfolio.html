@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Monte Carlo signal-based portfolio trading simulator with $10,000 capital, risk management, and real-time performance tracking." />
+  <title>Portfolio Simulator — MC Signal Trading</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="header" id="app-header">
+      <div class="header-brand">
+        <div class="logo-icon" style="background: linear-gradient(135deg, #ffab00, #e91e63);">💰</div>
+        <div>
+          <h1 style="background: linear-gradient(135deg, #ffab00, #e91e63); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Portfolio Simulator</h1>
+          <div class="subtitle">MC Signal-Based Trading</div>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">📊 MC Engine</a>
+        <a href="portfolio.html" class="nav-link active">💰 Portfolio</a>
+      </nav>
+
+      <div class="price-ticker" id="price-ticker">
+        <div class="ticker-item">
+          <span class="ticker-label">Symbol</span>
+          <span class="ticker-value" id="ticker-symbol">BTCUSDT</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-label">Live Price</span>
+          <span class="ticker-value price" id="ticker-price">—</span>
+        </div>
+      </div>
+
+      <div class="connection-status" id="connection-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Connecting...</span>
+      </div>
+    </header>
+
+    <!-- MC Signal Banner -->
+    <div class="pf-signal-banner" id="signal-banner">
+      <div class="pf-signal-left">
+        <div class="pf-signal-icon-box" id="signal-icon-box">
+          <span id="signal-icon">⏳</span>
+        </div>
+        <div>
+          <div class="pf-signal-label">MC SIGNAL</div>
+          <div class="pf-signal-value" id="signal-value">WAITING</div>
+        </div>
+      </div>
+      <div class="pf-signal-metrics">
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">Confidence</span>
+          <span class="pf-signal-metric-value" id="signal-confidence">—</span>
+        </div>
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">R:R</span>
+          <span class="pf-signal-metric-value" id="signal-rr">—</span>
+        </div>
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">P(Up)</span>
+          <span class="pf-signal-metric-value" id="signal-pup">—</span>
+        </div>
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">P(Down)</span>
+          <span class="pf-signal-metric-value" id="signal-pdown">—</span>
+        </div>
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">Median Target</span>
+          <span class="pf-signal-metric-value" id="signal-target">—</span>
+        </div>
+        <div class="pf-signal-metric">
+          <span class="pf-signal-metric-label">Confirmations</span>
+          <span class="pf-signal-metric-value" id="signal-confirms">—</span>
+        </div>
+      </div>
+      <div class="pf-signal-controls">
+        <button class="btn btn-primary" id="pf-toggle-btn">▶ Start Trading</button>
+        <button class="btn btn-secondary pf-ctrl-btn" id="pf-close-all-btn">✕ Close All</button>
+        <button class="btn btn-secondary pf-ctrl-btn" id="pf-reset-btn">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="pf-kpi-grid">
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Portfolio Value</div>
+        <div class="pf-kpi-value" id="pf-equity">$10,000.00</div>
+        <div class="pf-kpi-change positive" id="pf-total-return">+0.00%</div>
+      </div>
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Realized P&L</div>
+        <div class="pf-kpi-value" id="pf-realized-pnl">$0.00</div>
+        <div class="pf-kpi-sub" id="pf-unrealized-pnl">Unrealized: $0.00</div>
+      </div>
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Win Rate</div>
+        <div class="pf-kpi-value" id="pf-win-rate">—</div>
+        <div class="pf-kpi-sub" id="pf-trades-count">0 trades</div>
+      </div>
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Profit Factor</div>
+        <div class="pf-kpi-value" id="pf-profit-factor">—</div>
+        <div class="pf-kpi-sub" id="pf-sharpe">Sharpe: —</div>
+      </div>
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Max Drawdown</div>
+        <div class="pf-kpi-value pf-kpi-danger" id="pf-max-dd">0.00%</div>
+        <div class="pf-kpi-sub" id="pf-dd-dollar">$0.00</div>
+      </div>
+      <div class="pf-kpi-card">
+        <div class="pf-kpi-label">Active Positions</div>
+        <div class="pf-kpi-value" id="pf-active-pos">0</div>
+        <div class="pf-kpi-sub" id="pf-run-time">Running: 0s</div>
+      </div>
+    </div>
+
+    <!-- Equity Chart + Confirmations Row -->
+    <div class="pf-charts-row">
+      <div class="card pf-equity-chart">
+        <div class="card-title">
+          <span class="icon">📈</span> Equity Curve
+          <span class="pf-balance-tag" id="pf-balance-tag">Equity: $10,000</span>
+        </div>
+        <div style="position: relative; height: 280px;">
+          <canvas id="equity-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card pf-strategy-panel">
+        <div class="card-title">
+          <span class="icon">🔍</span> Strategy Confirmations
+        </div>
+        <div class="pf-strategy-list" id="pf-strategy-list">
+          <div class="pf-strategy-card" data-strategy="mcTrend">
+            <div class="pf-strat-header">
+              <div class="pf-strat-indicator" style="background: #00d4ff;"></div>
+              <span class="pf-strat-name">📈 MC Trend</span>
+              <span class="pf-confirm-badge" id="conf-mcTrend">—</span>
+            </div>
+            <div class="pf-strat-stats">
+              <div><span class="pf-strat-stat-label">Confirms</span><span class="pf-strat-stat-value" id="strat-confirms-mcTrend">0/0</span></div>
+              <div><span class="pf-strat-stat-label">Rate</span><span class="pf-strat-stat-value" id="strat-rate-mcTrend">—</span></div>
+            </div>
+          </div>
+          <div class="pf-strategy-card" data-strategy="probEdge">
+            <div class="pf-strat-header">
+              <div class="pf-strat-indicator" style="background: #7c3aed;"></div>
+              <span class="pf-strat-name">🎯 Prob Edge</span>
+              <span class="pf-confirm-badge" id="conf-probEdge">—</span>
+            </div>
+            <div class="pf-strat-stats">
+              <div><span class="pf-strat-stat-label">Confirms</span><span class="pf-strat-stat-value" id="strat-confirms-probEdge">0/0</span></div>
+              <div><span class="pf-strat-stat-label">Rate</span><span class="pf-strat-stat-value" id="strat-rate-probEdge">—</span></div>
+            </div>
+          </div>
+          <div class="pf-strategy-card" data-strategy="volBreakout">
+            <div class="pf-strat-header">
+              <div class="pf-strat-indicator" style="background: #00e676;"></div>
+              <span class="pf-strat-name">⚡ Vol Breakout</span>
+              <span class="pf-confirm-badge" id="conf-volBreakout">—</span>
+            </div>
+            <div class="pf-strat-stats">
+              <div><span class="pf-strat-stat-label">Confirms</span><span class="pf-strat-stat-value" id="strat-confirms-volBreakout">0/0</span></div>
+              <div><span class="pf-strat-stat-label">Rate</span><span class="pf-strat-stat-value" id="strat-rate-volBreakout">—</span></div>
+            </div>
+          </div>
+          <div class="pf-strategy-card" data-strategy="meanReversion">
+            <div class="pf-strat-header">
+              <div class="pf-strat-indicator" style="background: #ff9100;"></div>
+              <span class="pf-strat-name">🔄 Mean Reversion</span>
+              <span class="pf-confirm-badge" id="conf-meanReversion">—</span>
+            </div>
+            <div class="pf-strat-stats">
+              <div><span class="pf-strat-stat-label">Confirms</span><span class="pf-strat-stat-value" id="strat-confirms-meanReversion">0/0</span></div>
+              <div><span class="pf-strat-stat-label">Rate</span><span class="pf-strat-stat-value" id="strat-rate-meanReversion">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="card pf-perf-summary">
+      <div class="card-title"><span class="icon">📊</span> Performance Summary</div>
+      <div class="pf-perf-grid">
+        <div class="stat-row"><span class="stat-label">Expectancy</span><span class="stat-value" id="pf-expectancy">$0.00/trade</span></div>
+        <div class="stat-row"><span class="stat-label">Avg Win</span><span class="stat-value" id="pf-avg-win">$0.00</span></div>
+        <div class="stat-row"><span class="stat-label">Avg Loss</span><span class="stat-value" id="pf-avg-loss">$0.00</span></div>
+        <div class="stat-row"><span class="stat-label">Best Trade</span><span class="stat-value" id="pf-best-trade">$0.00</span></div>
+        <div class="stat-row"><span class="stat-label">Worst Trade</span><span class="stat-value" id="pf-worst-trade">$0.00</span></div>
+        <div class="stat-row"><span class="stat-label">Total Fees</span><span class="stat-value" id="pf-total-fees">$0.00</span></div>
+        <div class="stat-row"><span class="stat-label">Simulations</span><span class="stat-value" id="pf-sim-count">10,000</span></div>
+        <div class="stat-row"><span class="stat-label">Auto-Sim</span><span class="stat-value" id="pf-auto-status">Every 60s</span></div>
+      </div>
+    </div>
+
+    <!-- Active Positions -->
+    <div class="card pf-positions-card">
+      <div class="card-title">
+        <span class="icon">📌</span> Active Positions
+        <span class="sim-count-badge" id="pf-pos-badge">0 open</span>
+      </div>
+      <div class="pf-positions-table-wrapper">
+        <table class="pf-table" id="pf-positions-table">
+          <thead>
+            <tr>
+              <th>Direction</th><th>Entry Price</th><th>Current P&L</th>
+              <th>Size</th><th>Stop Loss</th><th>Take Profit</th>
+              <th>Confirms</th><th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="pf-positions-tbody">
+            <tr class="pf-empty-row"><td colspan="8">No active positions — start trading to see positions here</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Trade History -->
+    <div class="card pf-history-card">
+      <div class="card-title">
+        <span class="icon">📜</span> Trade History
+        <span class="sim-count-badge" id="pf-history-badge">0 trades</span>
+      </div>
+      <div class="pf-positions-table-wrapper" style="max-height: 300px;">
+        <table class="pf-table" id="pf-history-table">
+          <thead>
+            <tr>
+              <th>Time</th><th>Direction</th><th>Entry</th><th>Exit</th>
+              <th>P&L</th><th>Return</th><th>Confirms</th><th>Exit Reason</th>
+            </tr>
+          </thead>
+          <tbody id="pf-history-tbody">
+            <tr class="pf-empty-row"><td colspan="8">No trades yet — MC signals will generate trades automatically</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Signal Feed -->
+    <div class="card pf-log-card">
+      <div class="card-title"><span class="icon">📡</span> Live Signal Feed</div>
+      <div class="pf-log-container" id="pf-log-container">
+        <div class="pf-log-entry pf-log-info">System ready — click Start Trading to begin</div>
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="status-bar">
+      <span class="status-icon">⚡</span>
+      <span class="status-message" id="status-message">Initializing MC engine...</span>
+      <span class="status-time" id="status-time">—</span>
+    </div>
+
+  </div>
+
+  <script src="js/binance.js"></script>
+  <script src="js/monte-carlo.js"></script>
+  <script src="js/portfolio.js"></script>
+  <script src="js/portfolio-app.js"></script>
+</body>
+</html>
